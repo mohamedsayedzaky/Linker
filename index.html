@@ -1,0 +1,1040 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Linker Creative — لوحة التحكم</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800;900&family=Tajawal:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --green:#10B981;--green-dark:#059669;--green-light:#D1FAE5;--green-xlight:#F0FDF4;
+  --bg:#F8FAFC;--surface:#FFFFFF;--surface2:#F1F5F9;--border:#E2E8F0;
+  --text:#0F172A;--text2:#475569;--text3:#94A3B8;
+  --red:#EF4444;--amber:#F59E0B;--blue:#3B82F6;
+  --sidebar:240px;--topbar:64px;
+  --r:12px;--r2:20px;
+  font-family:'Cairo',sans-serif;
+}
+body{background:var(--bg);color:var(--text);min-height:100vh;display:flex}
+a{text-decoration:none;color:inherit}
+input,button,select,textarea{font-family:inherit}
+
+/* SIDEBAR */
+#sidebar{
+  width:var(--sidebar);min-height:100vh;background:var(--surface);
+  border-left:1px solid var(--border);display:flex;flex-direction:column;
+  position:fixed;top:0;right:0;z-index:100;transition:transform .3s;
+}
+.logo-area{padding:16px 24px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:center;gap:12px}
+.logo-icon{width:38px;height:38px;background:var(--green);border-radius:10px;display:flex;align-items:center;justify-content:center}
+.logo-icon svg{width:22px;height:22px;fill:white}
+.logo-text{font-size:17px;font-weight:800;color:var(--text)}
+.logo-sub{font-size:10px;color:var(--text3);letter-spacing:.5px;margin-top:1px}
+nav{padding:12px 12px;flex:1;overflow-y:auto}
+.nav-item{
+  display:flex;align-items:center;gap:12px;padding:10px 14px;
+  border-radius:10px;cursor:pointer;margin-bottom:4px;
+  color:var(--text2);font-size:14px;font-weight:600;transition:all .15s;
+  border:none;background:none;width:100%;text-align:right;
+}
+.nav-item:hover{background:var(--bg);color:var(--text)}
+.nav-item.active{background:var(--green-light);color:var(--green-dark)}
+.nav-item svg{width:18px;height:18px;flex-shrink:0;opacity:.7}
+.nav-item.active svg{opacity:1}
+.nav-bottom{padding:16px 12px;border-top:1px solid var(--border)}
+.user-chip{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:10px;background:var(--bg)}
+.avatar{width:34px;height:34px;background:var(--green);border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:700;color:white;flex-shrink:0}
+.user-name{font-size:13px;font-weight:700}
+.user-role{font-size:11px;color:var(--text3)}
+
+/* MAIN */
+#main{margin-right:var(--sidebar);flex:1;display:flex;flex-direction:column;min-height:100vh}
+#topbar{
+  height:var(--topbar);background:var(--surface);border-bottom:1px solid var(--border);
+  display:flex;align-items:center;justify-content:space-between;
+  padding:0 28px;position:sticky;top:0;z-index:90;
+}
+.topbar-title{font-size:16px;font-weight:800}
+.topbar-right{display:flex;align-items:center;gap:16px}
+.lang-toggle{
+  background:var(--bg);border:1px solid var(--border);border-radius:8px;
+  padding:6px 12px;font-size:12px;font-weight:700;cursor:pointer;
+  color:var(--text2);transition:all .15s;
+}
+.lang-toggle:hover{border-color:var(--green);color:var(--green)}
+.refresh-btn{
+  display:flex;align-items:center;gap:6px;background:var(--green);
+  color:white;border:none;border-radius:8px;padding:8px 14px;
+  font-size:13px;font-weight:700;cursor:pointer;transition:opacity .15s;
+}
+.refresh-btn:hover{opacity:.9}
+.live-dot{width:8px;height:8px;background:#22C55E;border-radius:50%;animation:pulse 2s infinite}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.4}}
+
+/* CONTENT */
+#content{flex:1;padding:28px;overflow-y:auto}
+.screen{display:none}
+.screen.active{display:block}
+
+/* CARDS */
+.card{background:var(--surface);border-radius:var(--r2);border:1px solid var(--border);padding:24px}
+.card-sm{background:var(--surface);border-radius:var(--r);border:1px solid var(--border);padding:16px}
+
+/* GRID */
+.grid-4{display:grid;grid-template-columns:repeat(4,1fr);gap:16px}
+.grid-3{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+.grid-2{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.grid-auto{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:16px}
+
+/* STAT CARDS */
+.stat-card{background:var(--surface);border-radius:var(--r2);border:1px solid var(--border);padding:20px;position:relative;overflow:hidden}
+.stat-card::before{content:'';position:absolute;top:0;right:0;width:4px;height:100%;background:var(--green)}
+.stat-label{font-size:11px;font-weight:700;color:var(--text3);letter-spacing:.5px;margin-bottom:8px}
+.stat-value{font-size:32px;font-weight:900;color:var(--text)}
+.stat-sub{font-size:12px;color:var(--text3);margin-top:4px}
+.stat-icon{position:absolute;top:16px;left:16px;width:40px;height:40px;background:var(--green-xlight);border-radius:10px;display:flex;align-items:center;justify-content:center}
+.stat-icon svg{width:20px;height:20px;stroke:var(--green)}
+
+/* RESERVATION CARD */
+.res-card{
+  background:var(--surface);border-radius:var(--r2);border:1.5px solid var(--border);
+  padding:18px 20px;display:flex;align-items:center;gap:16px;
+  transition:all .2s;cursor:pointer;margin-bottom:12px;
+}
+.res-card:hover{border-color:var(--green);box-shadow:0 4px 20px rgba(16,185,129,.1)}
+.time-box{
+  min-width:65px;text-align:center;background:var(--green-xlight);
+  border-radius:10px;padding:8px;flex-shrink:0;
+}
+.time-main{font-size:15px;font-weight:900;color:var(--green-dark);line-height:1.2}
+.time-period{font-size:10px;color:var(--green);font-weight:700}
+.res-info{flex:1}
+.client-name{font-size:15px;font-weight:800}
+.service-name{font-size:12px;color:var(--text3);margin-top:2px}
+.barber-chip{font-size:11px;color:var(--text2);background:var(--bg);padding:3px 8px;border-radius:6px;display:inline-flex;align-items:center;gap:4px;margin-top:6px}
+.status-badge{
+  padding:5px 12px;border-radius:20px;font-size:11px;font-weight:800;
+  letter-spacing:.3px;flex-shrink:0;
+}
+.badge-confirmed{background:var(--green-light);color:var(--green-dark)}
+.badge-pending{background:#FEF3C7;color:#92400E}
+.badge-cancelled{background:#FEE2E2;color:#991B1B}
+.phone-chip{font-size:11px;color:var(--text3);margin-top:4px;display:block}
+
+/* BARBER CARD */
+.barber-card{
+  background:var(--surface);border-radius:var(--r2);border:1.5px solid var(--border);
+  padding:24px;text-align:center;transition:all .2s;
+}
+.barber-card:hover{border-color:var(--green);transform:translateY(-2px)}
+.barber-avatar{
+  width:72px;height:72px;border-radius:50%;margin:0 auto 12px;
+  display:flex;align-items:center;justify-content:center;
+  font-size:24px;font-weight:900;color:white;
+}
+.barber-name{font-size:16px;font-weight:800;margin-bottom:4px}
+.barber-phone{font-size:12px;color:var(--text3)}
+.barber-status{display:inline-flex;align-items:center;gap:6px;padding:5px 12px;border-radius:20px;font-size:11px;font-weight:700;margin:10px 0}
+.status-on{background:var(--green-light);color:var(--green-dark)}
+.status-off{background:var(--surface2);color:var(--text3)}
+.barber-specs{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin-top:10px}
+.spec-tag{background:var(--bg);border:1px solid var(--border);border-radius:20px;padding:4px 10px;font-size:11px;color:var(--text2)}
+.barber-actions{display:flex;gap:8px;margin-top:16px;justify-content:center}
+.btn-sm{
+  padding:7px 14px;border-radius:8px;font-size:12px;font-weight:700;
+  border:1px solid var(--border);background:none;cursor:pointer;transition:all .15s;font-family:inherit;
+}
+.btn-sm:hover{background:var(--bg)}
+.btn-danger{border-color:#FCA5A5;color:var(--red)}
+.btn-danger:hover{background:#FEF2F2}
+.btn-toggle{border-color:var(--green);color:var(--green)}
+.btn-toggle:hover{background:var(--green-xlight)}
+
+/* TOGGLE SWITCH */
+.switch{position:relative;width:48px;height:26px;display:inline-block}
+.switch input{opacity:0;width:48px;height:26px;position:absolute;z-index:1;cursor:pointer;margin:0}
+.slider{position:absolute;cursor:pointer;inset:0;background:var(--text3);border-radius:26px;transition:.2s}
+.slider:before{content:'';position:absolute;height:20px;width:20px;left:3px;bottom:3px;background:white;border-radius:50%;transition:.2s}
+input:checked+.slider{background:var(--green)}
+input:checked+.slider:before{transform:translateX(22px)}
+
+/* CLIENTS */
+.client-row{
+  display:flex;align-items:center;gap:14px;padding:14px 16px;
+  border-radius:12px;border:1px solid var(--border);background:var(--surface);margin-bottom:8px;
+}
+.client-av{width:42px;height:42px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:14px;font-weight:800;color:white;flex-shrink:0}
+.client-name{font-size:14px;font-weight:700}
+.client-phone{font-size:12px;color:var(--text3)}
+.client-email{font-size:11px;color:var(--text3)}
+.client-bookings{margin-right:auto;font-size:13px;font-weight:700;color:var(--green)}
+
+/* OFFERS */
+.offer-card{
+  background:var(--surface);border-radius:var(--r2);border:1.5px solid var(--border);
+  padding:20px;position:relative;overflow:hidden;
+}
+.offer-img{width:100%;height:120px;object-fit:cover;border-radius:10px;margin-bottom:12px;background:linear-gradient(135deg,var(--green-light),var(--green-xlight));display:flex;align-items:center;justify-content:center;color:var(--green-dark);font-size:32px}
+.offer-title{font-size:15px;font-weight:800;margin-bottom:4px}
+.offer-desc{font-size:12px;color:var(--text3);margin-bottom:10px}
+.offer-value{font-size:22px;font-weight:900;color:var(--green)}
+.offer-meta{display:flex;justify-content:space-between;align-items:center;margin-top:10px;padding-top:10px;border-top:1px solid var(--border)}
+
+/* ANALYTICS */
+.chart-bar-row{display:flex;align-items:center;gap:12px;margin-bottom:10px}
+.chart-label{width:80px;font-size:12px;color:var(--text2);text-align:right;flex-shrink:0}
+.chart-bar-wrap{flex:1;background:var(--bg);border-radius:20px;height:12px;overflow:hidden}
+.chart-bar{height:100%;background:var(--green);border-radius:20px;transition:width .6s ease}
+.chart-val{width:40px;font-size:12px;font-weight:700;color:var(--text)}
+
+/* SECTION HEADER */
+.sec-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:20px}
+.sec-title{font-size:22px;font-weight:900}
+.sec-sub{font-size:12px;color:var(--text3);margin-top:2px}
+.count-badge{background:var(--bg);border:1px solid var(--border);border-radius:20px;padding:4px 12px;font-size:12px;color:var(--text2)}
+
+/* TOGGLE */
+.toggle-group{display:flex;background:var(--bg);border-radius:10px;padding:4px;border:1px solid var(--border)}
+.toggle-btn{
+  padding:6px 18px;border-radius:8px;font-size:13px;font-weight:700;
+  border:none;background:none;cursor:pointer;font-family:inherit;color:var(--text2);transition:all .15s;
+}
+.toggle-btn.active{background:var(--surface);color:var(--text);box-shadow:0 1px 4px rgba(0,0,0,.08)}
+
+/* MODAL */
+.modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,.4);z-index:200;display:flex;align-items:center;justify-content:center;padding:20px}
+.modal{background:var(--surface);border-radius:var(--r2);padding:32px;width:100%;max-width:480px;max-height:90vh;overflow-y:auto}
+.modal-title{font-size:20px;font-weight:900;margin-bottom:24px}
+.form-group{margin-bottom:16px}
+.form-label{display:block;font-size:13px;font-weight:700;color:var(--text2);margin-bottom:6px}
+.form-input{
+  width:100%;padding:10px 14px;border:1.5px solid var(--border);border-radius:10px;
+  font-size:14px;font-family:inherit;color:var(--text);background:var(--bg);
+  transition:border-color .15s;
+}
+.form-input:focus{outline:none;border-color:var(--green);background:var(--surface)}
+.form-row{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.btn-primary{
+  width:100%;padding:12px;background:var(--green);color:white;
+  border:none;border-radius:12px;font-size:15px;font-weight:800;
+  cursor:pointer;font-family:inherit;transition:opacity .15s;
+}
+.btn-primary:hover{opacity:.9}
+.btn-cancel{
+  width:100%;padding:12px;background:none;color:var(--text2);
+  border:1px solid var(--border);border-radius:12px;font-size:14px;font-weight:700;
+  cursor:pointer;font-family:inherit;margin-top:8px;
+}
+.search-input{
+  width:100%;padding:10px 16px;border:1.5px solid var(--border);border-radius:12px;
+  font-size:14px;font-family:inherit;color:var(--text);background:var(--surface);
+  margin-bottom:20px;
+}
+.search-input:focus{outline:none;border-color:var(--green)}
+
+/* EMPTY */
+.empty{text-align:center;padding:60px 20px;color:var(--text3)}
+.empty svg{width:64px;height:64px;opacity:.3;margin-bottom:16px}
+.empty p{font-size:15px}
+
+/* LOGIN */
+#login-screen{
+  position:fixed;inset:0;background:var(--bg);display:flex;align-items:center;
+  justify-content:center;z-index:1000;
+}
+.login-box{
+  background:var(--surface);border-radius:var(--r2);padding:40px;
+  width:420px;max-width:calc(100vw - 40px);
+  border:1px solid var(--border);
+}
+.login-logo{text-align:center;margin-bottom:32px}
+
+.login-title{font-size:24px;font-weight:900;text-align:center;margin-bottom:8px}
+.login-sub{font-size:14px;color:var(--text3);text-align:center;margin-bottom:32px}
+.error-msg{background:#FEE2E2;color:var(--red);border-radius:8px;padding:10px 14px;font-size:13px;margin-bottom:16px;display:none}
+
+/* LOADING */
+.loading{display:flex;align-items:center;justify-content:center;padding:60px;color:var(--text3)}
+.spinner{width:36px;height:36px;border:3px solid var(--border);border-top-color:var(--green);border-radius:50%;animation:spin .7s linear infinite;margin:0 auto 16px}
+@keyframes spin{to{transform:rotate(360deg)}}
+
+/* TOAST */
+#toast{
+  position:fixed;bottom:24px;left:50%;transform:translateX(-50%) translateY(80px);
+  background:var(--text);color:white;padding:12px 24px;border-radius:12px;
+  font-size:14px;font-weight:700;transition:transform .3s;z-index:500;
+}
+#toast.show{transform:translateX(-50%) translateY(0)}
+
+/* RESPONSIVE */
+@media(max-width:900px){
+  #sidebar{transform:translateX(100%)}
+  #sidebar.open{transform:translateX(0)}
+  #main{margin-right:0}
+  .grid-4{grid-template-columns:1fr 1fr}
+  .grid-3{grid-template-columns:1fr 1fr}
+}
+@media(max-width:600px){
+  .grid-4,.grid-3,.grid-2{grid-template-columns:1fr}
+  #content{padding:16px}
+  #topbar{padding:0 16px}
+}
+
+/* SERVICE CARD */
+.service-card-wrap:hover{border-color:var(--green)!important}
+
+/* ADD BTN */
+.add-btn{
+  display:flex;align-items:center;gap:8px;background:var(--green);color:white;
+  border:none;border-radius:10px;padding:10px 18px;font-size:13px;font-weight:800;
+  cursor:pointer;font-family:inherit;transition:opacity .15s;
+}
+.add-btn:hover{opacity:.9}
+.add-btn svg{width:16px;height:16px;fill:white}
+
+/* DASHBOARD 2-COL */
+.dash-layout{display:grid;grid-template-columns:1fr 300px;gap:24px}
+@media(max-width:1000px){.dash-layout{grid-template-columns:1fr}}
+.insights-col{display:flex;flex-direction:column;gap:16px}
+</style>
+</head>
+<body>
+
+<!-- LOGIN -->
+<div id="login-screen">
+  <div class="login-box">
+    <div class="login-logo">
+      <img src="data:image/png;base64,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" alt="Linker" style="height:70px;object-fit:contain;margin-bottom:8px">
+      <div class="login-sub">لوحة تحكم الحلاق الذكية</div>
+    </div>
+    <div class="error-msg" id="login-error">كلمة المرور غير صحيحة</div>
+    <div class="form-group">
+      <label class="form-label">كلمة المرور</label>
+      <input class="form-input" id="login-pass" type="password" placeholder="••••••••" onkeydown="if(event.key==='Enter')doLogin()">
+    </div>
+    <button class="btn-primary" onclick="doLogin()">تسجيل الدخول</button>
+  </div>
+</div>
+
+<!-- SIDEBAR -->
+<div id="sidebar">
+  <div class="logo-area" style="justify-content:center">
+    <img src="data:image/png;base64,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" alt="Linker" style="height:44px;object-fit:contain">
+  </div>
+  <nav id="nav"></nav>
+  <div class="nav-bottom">
+    <div class="user-chip">
+      <div class="avatar">م</div>
+      <div>
+        <div class="user-name">مدير النظام</div>
+        <div class="user-role">MASTER ADMIN</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- MAIN -->
+<div id="main">
+  <div id="topbar">
+    <div style="display:flex;align-items:center;gap:12px">
+      <button onclick="toggleSidebar()" style="display:none;background:none;border:none;cursor:pointer;padding:4px" id="menu-btn">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="var(--text2)" stroke-width="2"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+      </button>
+      <div class="live-dot"></div>
+      <span class="topbar-title" id="page-title">لوحة التحكم</span>
+    </div>
+    <div class="topbar-right">
+      <button class="lang-toggle" onclick="toggleLang()">EN / AR</button>
+      <button class="refresh-btn" onclick="loadAll()">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2.5"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>
+        تحديث
+      </button>
+    </div>
+  </div>
+  <div id="content">
+    <!-- DASHBOARD -->
+    <div class="screen active" id="screen-0">
+      <div id="dash-content"><div class="loading"><div><div class="spinner"></div><p>جاري التحميل...</p></div></div></div>
+    </div>
+    <!-- SCHEDULE -->
+    <div class="screen" id="screen-1">
+      <div class="sec-header">
+        <div><div class="sec-title">جدول المواعيد</div><div class="sec-sub" id="res-count-label"></div></div>
+        <div style="display:flex;gap:10px;align-items:center">
+          <div class="toggle-group">
+            <button class="toggle-btn active" id="today-btn" onclick="setDay('today')">اليوم</button>
+            <button class="toggle-btn" id="tomorrow-btn" onclick="setDay('tomorrow')">غداً</button>
+          </div>
+        </div>
+      </div>
+      <div id="res-list"><div class="loading"><div class="spinner"></div></div></div>
+    </div>
+    <!-- CLIENTS -->
+    <div class="screen" id="screen-2">
+      <div class="sec-header">
+        <div><div class="sec-title">إدارة العملاء</div><div class="sec-sub" id="clients-count"></div></div>
+      </div>
+      <input class="search-input" id="client-search" placeholder="البحث بالاسم أو الهاتف..." oninput="filterClients()">
+      <div id="clients-list"><div class="loading"><div class="spinner"></div></div></div>
+    </div>
+    <!-- BARBERS -->
+    <div class="screen" id="screen-3">
+      <div class="sec-header">
+        <div><div class="sec-title">إدارة الحلاقين</div><div class="sec-sub" id="barbers-count"></div></div>
+        <button class="add-btn" onclick="openAddBarber()">
+          <svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>
+          إضافة حلاق
+        </button>
+      </div>
+      <div id="barbers-grid" class="grid-auto"></div>
+    </div>
+    <!-- ANALYTICS -->
+    <div class="screen" id="screen-4">
+      <div class="sec-header"><div><div class="sec-title">التحليلات والإحصائيات</div></div></div>
+      <div id="analytics-content"></div>
+    </div>
+    <!-- OFFERS -->
+    <div class="screen" id="screen-5">
+      <div class="sec-header">
+        <div><div class="sec-title">إدارة العروض</div><div class="sec-sub" id="offers-count"></div></div>
+        <button class="add-btn" onclick="openAddOffer()">
+          <svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>
+          عرض جديد
+        </button>
+      </div>
+      <div id="offers-grid" class="grid-auto"></div>
+    </div>
+    <!-- SERVICES -->
+    <div class="screen" id="screen-6">
+      <div class="sec-header">
+        <div><div class="sec-title">إدارة الخدمات</div><div class="sec-sub" id="services-count"></div></div>
+        <button class="add-btn" onclick="openAddService()">
+          <svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>
+          إضافة خدمة
+        </button>
+      </div>
+      <div id="services-grid" class="grid-auto"></div>
+    </div>
+  </div>
+</div>
+
+<!-- MODALS -->
+<div class="modal-overlay" id="modal-barber" style="display:none" onclick="if(event.target===this)closeModal('modal-barber')">
+  <div class="modal">
+    <div class="modal-title">➕ إضافة حلاق جديد</div>
+    <div class="form-group"><label class="form-label">الاسم *</label><input class="form-input" id="b-name" placeholder="اسم الحلاق"></div>
+    <div class="form-row">
+      <div class="form-group"><label class="form-label">الهاتف</label><input class="form-input" id="b-phone" placeholder="05xxxxxxxx"></div>
+      <div class="form-group"><label class="form-label">البريد الإلكتروني</label><input class="form-input" id="b-email" placeholder="email@salon.com"></div>
+    </div>
+    <div class="form-group"><label class="form-label">التخصصات (مفصولة بفاصلة)</label><input class="form-input" id="b-specs" placeholder="قص، صبغ، لحية"></div>
+    <button class="btn-primary" onclick="saveBarber()">حفظ الحلاق</button>
+    <button class="btn-cancel" onclick="closeModal('modal-barber')">إلغاء</button>
+  </div>
+</div>
+
+<div class="modal-overlay" id="modal-offer" style="display:none" onclick="if(event.target===this)closeModal('modal-offer')">
+  <div class="modal">
+    <div class="modal-title">🎁 إضافة عرض جديد</div>
+    <div class="form-group">
+      <label class="form-label">صورة العرض</label>
+      <div id="img-preview" style="width:100%;height:160px;border-radius:12px;border:2px dashed var(--border);display:flex;flex-direction:column;align-items:center;justify-content:center;cursor:pointer;margin-bottom:8px;overflow:hidden;position:relative;background:var(--bg);transition:border-color .2s" onclick="document.getElementById('o-img').click()" id="img-drop">
+        <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="var(--text3)" stroke-width="1.5"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="M21 15l-5-5L5 21"/></svg>
+        <span style="font-size:13px;color:var(--text3);margin-top:8px">اضغط لرفع صورة</span>
+        <span style="font-size:11px;color:var(--text3);margin-top:4px">PNG, JPG, WEBP</span>
+      </div>
+      <input type="file" id="o-img" accept="image/*" style="display:none" onchange="previewImage(this)">
+    </div>
+    <div class="form-group"><label class="form-label">عنوان العرض *</label><input class="form-input" id="o-title" placeholder="خصم العيد"></div>
+    <div class="form-group"><label class="form-label">الوصف</label><input class="form-input" id="o-desc" placeholder="وصف العرض..."></div>
+    <div class="form-group"><label class="form-label">السعر (ثابت) *</label><input class="form-input" id="o-value" type="number" placeholder="20" min="0"></div>
+    <div class="form-group"><label class="form-label">الجمهور المستهدف</label>
+      <select class="form-input" id="o-audience"><option value="all">الجميع</option><option value="new_clients">عملاء جدد</option><option value="vip">VIP</option></select>
+    </div>
+    <button class="btn-primary" id="save-offer-btn" onclick="saveOffer()">حفظ العرض</button>
+    <button class="btn-cancel" onclick="closeModal('modal-offer')">إلغاء</button>
+  </div>
+</div>
+
+<!-- MODAL: ADD SERVICE -->
+<div class="modal-overlay" id="modal-service" style="display:none" onclick="if(event.target===this)closeModal('modal-service')">
+  <div class="modal">
+    <div class="modal-title">✂️ إضافة خدمة جديدة</div>
+    <div class="form-group"><label class="form-label">اسم الخدمة *</label><input class="form-input" id="sv-name" placeholder="قص شعر، حلاقة لحية..."></div>
+    <div class="form-group"><label class="form-label">الوصف</label><textarea class="form-input" id="sv-desc" rows="3" placeholder="وصف الخدمة..." style="resize:vertical"></textarea></div>
+    <div class="form-row">
+      <div class="form-group"><label class="form-label">المدة (دقيقة) *</label><input class="form-input" id="sv-duration" type="number" placeholder="30" min="5"></div>
+      <div class="form-group"><label class="form-label">السعر ($) *</label><input class="form-input" id="sv-price" type="number" placeholder="15" min="0" step="0.01"></div>
+    </div>
+    <button class="btn-primary" id="save-service-btn" onclick="saveService()">حفظ الخدمة</button>
+    <button class="btn-cancel" onclick="closeModal('modal-service')">إلغاء</button>
+  </div>
+</div>
+
+<div id="toast"></div>
+
+<script>
+const SUPABASE_URL='https://mhruysqylmxkxjdbtfim.supabase.co';
+const SUPABASE_KEY='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im1ocnV5c3F5bG14a3hqZGJ0ZmltIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzY3NzE1MjIsImV4cCI6MjA5MjM0NzUyMn0.4ZexQv-uGIoCdIe_ixs4nR6fkbJ7uGM8AJymPG6rhTc';
+const sb=supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
+
+let state={barbers:[],reservations:[],clients:[],offers:[],services:[],branches:[],day:'today',lang:'ar',nav:0,loggedIn:false};
+const COLORS=['#10B981','#3B82F6','#8B5CF6','#F59E0B','#EF4444','#06B6D4','#EC4899','#14B8A6'];
+
+const NAV=[
+  {ar:'لوحة التحكم',en:'Dashboard',icon:'M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z'},
+  {ar:'الجدول',en:'Schedule',icon:'M8 2v4M16 2v4M3 10h18M5 4h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z'},
+  {ar:'العملاء',en:'Clients',icon:'M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM23 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75'},
+  {ar:'الحلاقين',en:'Barbers',icon:'M14.5 2.5c0 1.5-1.5 5-1.5 5h-2S9.5 4 9.5 2.5a2.5 2.5 0 0 1 5 0zM12 7.5V22M8 22h8M3 22l2-7h14l2 7'},
+  {ar:'الإحصائيات',en:'Analytics',icon:'M18 20V10M12 20V4M6 20v-6'},
+  {ar:'العروض',en:'Offers',icon:'M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z'},
+  {ar:'الخدمات',en:'Services',icon:'M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2M9 5a2 2 0 0 0 2 2h2a2 2 0 0 0 2-2M9 5a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2M12 12h.01M12 16h.01M8 12h.01M8 16h.01M16 12h.01M16 16h.01'},
+];
+
+function buildNav(){
+  const nav=document.getElementById('nav');
+  nav.innerHTML=NAV.map((item,i)=>`
+    <button class="nav-item${i===state.nav?' active':''}" onclick="goTo(${i})">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="${item.icon}"/></svg>
+      ${state.lang==='ar'?item.ar:item.en}
+    </button>
+  `).join('');
+}
+
+function goTo(i){
+  state.nav=i;
+  document.querySelectorAll('.screen').forEach((s,idx)=>s.classList.toggle('active',idx===i));
+  document.getElementById('page-title').textContent=state.lang==='ar'?NAV[i].ar:NAV[i].en;
+  buildNav();
+  if(i===0)renderDashboard();
+  if(i===1)renderSchedule();
+  if(i===2)renderClients();
+  if(i===3)renderBarbers();
+  if(i===4)renderAnalytics();
+  if(i===5)renderOffers();
+  if(i===6)renderServices();
+}
+
+function toggleLang(){
+  state.lang=state.lang==='ar'?'en':'ar';
+  document.documentElement.lang=state.lang;
+  document.documentElement.dir=state.lang==='ar'?'rtl':'ltr';
+  buildNav();
+  goTo(state.nav);
+}
+
+function toggleSidebar(){document.getElementById('sidebar').classList.toggle('open')}
+
+// LOGIN
+function doLogin(){
+  const p=document.getElementById('login-pass').value;
+  const err=document.getElementById('login-error');
+  if(p!=='admin123'){
+    err.style.display='block';
+    document.getElementById('login-pass').value='';
+    return;
+  }
+  err.style.display='none';
+  document.getElementById('login-screen').style.display='none';
+  state.loggedIn=true;
+  buildNav();
+  loadAll();
+}
+
+// TOAST
+function toast(msg,err=false){
+  const t=document.getElementById('toast');
+  t.textContent=msg;
+  t.style.background=err?'var(--red)':'var(--text)';
+  t.classList.add('show');
+  setTimeout(()=>t.classList.remove('show'),2500);
+}
+
+// LOAD DATA
+async function loadAll(){
+  try{
+    const [barbers,reservations,clients,offers,services,branches]=await Promise.all([
+      sb.from('barbers').select('*'),
+      sb.from('reservations').select('*,services(name),barbers(name)').order('booking_date',{ascending:true}),
+      sb.from('users').select('*').limit(200),
+      sb.from('offers').select('*').order('created_at',{ascending:false}),
+      sb.from('services').select('*'),
+      sb.from('branches').select('*'),
+    ]);
+    state.barbers=barbers.data||[];
+    state.reservations=reservations.data||[];
+    state.clients=clients.data||[];
+    state.offers=offers.data||[];
+    state.services=services.data||[];
+    state.branches=branches.data||[];
+    goTo(state.nav);
+    toast('تم تحديث البيانات ✓');
+  }catch(e){
+    toast('خطأ في تحميل البيانات',true);
+    console.error(e);
+    goTo(state.nav);
+  }
+}
+
+// DATE HELPERS
+function isToday(d){const n=new Date();const r=new Date(d);return r.toDateString()===n.toDateString()}
+function isTomorrow(d){const n=new Date();n.setDate(n.getDate()+1);const r=new Date(d);return r.toDateString()===n.toDateString()}
+function formatTime(t){if(!t)return '';try{const p=t.split(':');const h=parseInt(p[0]);const m=p[1];const per=h>=12?'PM':'AM';const dh=h>12?h-12:h===0?12:h;return`${dh}:${m} ${per}`}catch{return t}}
+function initials(n){if(!n)return '?';const p=n.trim().split(' ');return p.length>1?p[0][0]+p[1][0]:p[0].slice(0,2)}
+function colorFor(s){let h=0;for(let c of(s||''))h=(h<<5)-h+c.charCodeAt(0);return COLORS[Math.abs(h)%COLORS.length]}
+
+// DASHBOARD
+function renderDashboard(){
+  const today=state.reservations.filter(r=>isToday(r.booking_date));
+  const tomorrow=state.reservations.filter(r=>isTomorrow(r.booking_date));
+  const all=state.day==='today'?today:tomorrow;
+  const confirmed=today.filter(r=>r.status==='confirmed').length;
+  const pending=today.filter(r=>r.status==='pending').length;
+  const activeBarbers=state.barbers.filter(b=>b.isactive).length;
+  const revenue=today.filter(r=>r.is_paid).length*50;
+
+  document.getElementById('dash-content').innerHTML=`
+    <div class="card" style="margin-bottom:20px">
+      <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px">
+        <div>
+          <div style="font-size:26px;font-weight:900">لوحة تحكم الحلاق 💈</div>
+          <div style="font-size:14px;color:var(--text3);margin-top:4px">${new Date().toLocaleDateString('ar-EG',{weekday:'long',year:'numeric',month:'long',day:'numeric'})}</div>
+        </div>
+        <div class="toggle-group">
+          <button class="toggle-btn${state.day==='today'?' active':''}" onclick="setDay('today')">اليوم</button>
+          <button class="toggle-btn${state.day==='tomorrow'?' active':''}" onclick="setDay('tomorrow')">غداً</button>
+        </div>
+      </div>
+    </div>
+    <div class="grid-4" style="margin-bottom:24px">
+      ${statCard('الحجوزات اليوم',today.length,'booking','M8 2v4M16 2v4M3 10h18M5 4h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z')}
+      ${statCard('مؤكد',confirmed,'confirmed','M20 6L9 17l-5-5')}
+      ${statCard('في انتظار',pending,'pending','M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zM12 6v6l4 2')}
+      ${statCard('حلاقون نشطون',activeBarbers,'barbers','M14.5 2.5c0 1.5-1.5 5-1.5 5h-2S9.5 4 9.5 2.5a2.5 2.5 0 0 1 5 0z')}
+    </div>
+    <div class="dash-layout">
+      <div>
+        <div style="font-size:18px;font-weight:800;margin-bottom:16px">الحجوزات ${state.day==='today'?'اليوم':'غداً'}</div>
+        ${all.length?all.map(r=>resCardHTML(r)).join(''):`<div class="empty"><p>لا توجد حجوزات</p></div>`}
+      </div>
+      <div class="insights-col">
+        <div class="card-sm">
+          <div style="font-size:12px;font-weight:700;color:var(--text3);letter-spacing:.5px;margin-bottom:12px">الحلاقون المناوبون</div>
+          ${state.barbers.filter(b=>b.isactive).slice(0,5).map(b=>`
+            <div style="display:flex;align-items:center;gap:10px;margin-bottom:8px">
+              <div style="width:36px;height:36px;border-radius:50%;background:${colorFor(b.name)};display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:800;color:white">${initials(b.name)}</div>
+              <div>
+                <div style="font-size:13px;font-weight:700">${b.name}</div>
+                <div style="font-size:11px;color:var(--text3)">${b.phone||'—'}</div>
+              </div>
+            </div>
+          `).join('')||'<p style="color:var(--text3);font-size:13px">لا يوجد حلاقون نشطون</p>'}
+        </div>
+        <div class="card-sm">
+          <div style="font-size:12px;font-weight:700;color:var(--text3);letter-spacing:.5px;margin-bottom:12px">ملخص سريع</div>
+          ${[['إجمالي الحجوزات',state.reservations.length],['إجمالي العملاء',state.clients.length],['الحلاقون',state.barbers.length],['العروض الفعالة',state.offers.filter(o=>o.is_active).length]].map(([k,v])=>`
+            <div style="display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--border)">
+              <span style="font-size:13px;color:var(--text2)">${k}</span>
+              <span style="font-size:14px;font-weight:800">${v}</span>
+            </div>
+          `).join('')}
+        </div>
+      </div>
+    </div>
+  `;
+}
+
+function statCard(label,val,type,icon){
+  return`<div class="stat-card"><div class="stat-label">${label}</div><div class="stat-value">${val}</div><div class="stat-icon"><svg viewBox="0 0 24 24" fill="none" stroke="var(--green)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="${icon}"/></svg></div></div>`;
+}
+
+// SCHEDULE
+function setDay(d){
+  state.day=d;
+  document.getElementById('today-btn').classList.toggle('active',d==='today');
+  document.getElementById('tomorrow-btn').classList.toggle('active',d==='tomorrow');
+  renderSchedule();
+  if(state.nav===0)renderDashboard();
+}
+
+function renderSchedule(){
+  const filter=state.day==='today'?isToday:isTomorrow;
+  const res=state.reservations.filter(r=>filter(r.booking_date));
+  document.getElementById('res-count-label').textContent=`${res.length} حجز`;
+  const el=document.getElementById('res-list');
+  if(!res.length){el.innerHTML=`<div class="empty"><p>لا توجد حجوزات ${state.day==='today'?'اليوم':'غداً'}</p></div>`;return}
+  el.innerHTML=res.map(r=>resCardHTML(r)).join('');
+}
+
+function resCardHTML(r){
+  const svc=r.services?.name||r.service_name||'—';
+  const barber=r.barbers?.name||r.barber_name||'—';
+  const badge=r.status==='confirmed'?'badge-confirmed':r.status==='cancelled'?'badge-cancelled':'badge-pending';
+  const statusLabel=r.status==='confirmed'?'مؤكد':r.status==='cancelled'?'ملغي':'انتظار';
+  return`<div class="res-card">
+    <div class="time-box">
+      <div class="time-main">${formatTime(r.start_time)}</div>
+    </div>
+    <div style="width:42px;height:42px;border-radius:50%;background:${colorFor(r.client_name)};display:flex;align-items:center;justify-content:center;font-size:14px;font-weight:800;color:white;flex-shrink:0">${initials(r.client_name)}</div>
+    <div class="res-info">
+      <div class="client-name">${r.client_name||'—'}</div>
+      <div class="service-name">${svc}</div>
+      <div class="barber-chip">✂️ ${barber}</div>
+      <span class="phone-chip">📞 ${r.client_phone||'—'}</span>
+    </div>
+    <div>
+      <div class="status-badge ${badge}">${statusLabel}</div>
+      ${r.is_paid?'<div style="font-size:10px;color:var(--green);font-weight:700;text-align:center;margin-top:6px">مدفوع ✓</div>':''}
+    </div>
+  </div>`;
+}
+
+// CLIENTS
+let allClients=[];
+function renderClients(){
+  allClients=state.clients;
+  filterClients();
+  document.getElementById('clients-count').textContent=`${state.clients.length} عميل`;
+}
+function filterClients(){
+  const q=document.getElementById('client-search')?.value?.toLowerCase()||'';
+  const list=q?allClients.filter(c=>(c.name||'').toLowerCase().includes(q)||(c.phone||'').includes(q)|(c.email||'').toLowerCase().includes(q)):allClients;
+  const el=document.getElementById('clients-list');
+  if(!list.length){el.innerHTML=`<div class="empty"><p>لا يوجد عملاء</p></div>`;return}
+  el.innerHTML=list.map(c=>{
+    const bookings=state.reservations.filter(r=>r.client_phone===c.phone).length;
+    return`<div class="client-row">
+      <div class="client-av" style="background:${colorFor(c.name)}">${initials(c.name||c.email||'?')}</div>
+      <div style="flex:1">
+        <div class="client-name">${c.name||'—'}</div>
+        <div class="client-phone">📞 ${c.phone||'—'}</div>
+        ${c.email?`<div class="client-email">✉️ ${c.email}</div>`:''}
+      </div>
+      <div style="text-align:center">
+        <div style="font-size:20px;font-weight:900;color:var(--green)">${bookings}</div>
+        <div style="font-size:11px;color:var(--text3)">حجز</div>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+// BARBERS
+function renderBarbers(){
+  const el=document.getElementById('barbers-grid');
+  document.getElementById('barbers-count').textContent=`${state.barbers.length} حلاق`;
+  if(!state.barbers.length){el.innerHTML=`<div class="empty"><p>لا يوجد حلاقون</p></div>`;return}
+  el.innerHTML=state.barbers.map(b=>{
+    const specs=Array.isArray(b.specializations)?b.specializations:(b.specializations?[b.specializations]:[]);
+    return`<div class="barber-card">
+      <div class="barber-avatar" style="background:${colorFor(b.name)}">${initials(b.name)}</div>
+      <div class="barber-name">${b.name}</div>
+      <div class="barber-phone">${b.phone||b.email||'—'}</div>
+      <div class="barber-status ${b.isactive?'status-on':'status-off'}">
+        <div style="width:7px;height:7px;border-radius:50%;background:${b.isactive?'var(--green)':'var(--text3)'}"></div>
+        ${b.isactive===true?'مناوب اليوم':'غير متاح'}
+      </div>
+      ${specs.length?`<div class="barber-specs">${specs.map(s=>`<span class="spec-tag">${s}</span>`).join('')}</div>`:''}
+      <div class="barber-actions">
+        <label class="switch">
+          <input type="checkbox" ${b.isactive===true?'checked':''} onchange="toggleBarber(${b.id},this.checked)">
+          <span class="slider"></span>
+        </label>
+        <button class="btn-sm btn-danger" onclick="deleteBarber(${b.id})">حذف</button>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+// ANALYTICS
+function renderAnalytics(){
+  const res=state.reservations;
+  const confirmed=res.filter(r=>r.status==='confirmed').length;
+  const pending=res.filter(r=>r.status==='pending').length;
+  const cancelled=res.filter(r=>r.status==='cancelled').length;
+  const paid=res.filter(r=>r.is_paid).length;
+  const barberStats={};
+  res.forEach(r=>{const name=r.barbers?.name||r.barber_name||'غير محدد';barberStats[name]=(barberStats[name]||0)+1});
+  const svcStats={};
+  res.forEach(r=>{const name=r.services?.name||r.service_name||'غير محدد';svcStats[name]=(svcStats[name]||0)+1});
+  const maxB=Math.max(...Object.values(barberStats),1);
+  const maxS=Math.max(...Object.values(svcStats),1);
+  document.getElementById('analytics-content').innerHTML=`
+    <div class="grid-4" style="margin-bottom:24px">
+      ${statCard('إجمالي الحجوزات',res.length,'all','M8 2v4M16 2v4M3 10h18M5 4h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5')}
+      ${statCard('مؤكد',confirmed,'c','M20 6L9 17l-5-5')}
+      ${statCard('انتظار',pending,'p','M12 2a10 10 0 1 0 0 20')}
+      ${statCard('مدفوع',paid,'$','M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6')}
+    </div>
+    <div class="grid-2">
+      <div class="card">
+        <div style="font-size:16px;font-weight:800;margin-bottom:20px">أداء الحلاقين</div>
+        ${Object.entries(barberStats).sort((a,b)=>b[1]-a[1]).map(([name,cnt])=>`
+          <div class="chart-bar-row">
+            <div class="chart-label">${name.split(' ')[0]}</div>
+            <div class="chart-bar-wrap"><div class="chart-bar" style="width:${Math.round(cnt/maxB*100)}%"></div></div>
+            <div class="chart-val">${cnt}</div>
+          </div>
+        `).join('')||'<p style="color:var(--text3)">لا يوجد بيانات</p>'}
+      </div>
+      <div class="card">
+        <div style="font-size:16px;font-weight:800;margin-bottom:20px">الخدمات الأكثر طلباً</div>
+        ${Object.entries(svcStats).sort((a,b)=>b[1]-a[1]).map(([name,cnt])=>`
+          <div class="chart-bar-row">
+            <div class="chart-label" style="font-size:11px">${name.slice(0,12)}</div>
+            <div class="chart-bar-wrap"><div class="chart-bar" style="width:${Math.round(cnt/maxS*100)}%;background:var(--blue)"></div></div>
+            <div class="chart-val">${cnt}</div>
+          </div>
+        `).join('')||'<p style="color:var(--text3)">لا يوجد بيانات</p>'}
+      </div>
+    </div>
+    <div class="card" style="margin-top:20px">
+      <div style="font-size:16px;font-weight:800;margin-bottom:20px">توزيع الحالات</div>
+      <div style="display:flex;gap:24px;flex-wrap:wrap">
+        ${[['مؤكد',confirmed,'var(--green)'],['انتظار',pending,'var(--amber)'],['ملغي',cancelled,'var(--red)'],['مدفوع',paid,'var(--blue)']].map(([l,v,c])=>`
+          <div style="text-align:center;flex:1;min-width:100px;background:var(--bg);border-radius:12px;padding:16px">
+            <div style="font-size:32px;font-weight:900;color:${c}">${v}</div>
+            <div style="font-size:12px;color:var(--text3);margin-top:4px">${l}</div>
+          </div>
+        `).join('')}
+      </div>
+    </div>
+  `;
+}
+
+// OFFERS
+function renderOffers(){
+  const el=document.getElementById('offers-grid');
+  document.getElementById('offers-count').textContent=`${state.offers.length} عرض`;
+  if(!state.offers.length){el.innerHTML=`<div class="empty"><p>لا يوجد عروض</p></div>`;return}
+  el.innerHTML=state.offers.map(o=>{
+    const badge=o.is_active?'badge-confirmed':'badge-pending';
+    const label=o.is_active?'فعال':'معطل';
+    const val=`$${o.value}`;
+    const imgHTML=o.image_url
+      ?`<img src="${o.image_url}" style="width:100%;height:160px;object-fit:cover;border-radius:12px;margin-bottom:14px;display:block" onerror="this.style.display='none'">`
+      :`<div style="width:100%;height:120px;background:var(--green-xlight);border-radius:12px;margin-bottom:14px;display:flex;align-items:center;justify-content:center;font-size:36px">🎁</div>`;
+    return`<div class="offer-card">
+      ${imgHTML}
+      <div style="display:flex;justify-content:space-between;align-items:start;margin-bottom:8px">
+        <div class="offer-title">${o.title}</div>
+        <span class="status-badge ${badge}">${label}</span>
+      </div>
+      ${o.description?`<div class="offer-desc">${o.description}</div>`:''}
+      <div class="offer-value">${val}</div>
+      <div style="display:flex;justify-content:flex-end;margin-top:12px;padding-top:10px;border-top:1px solid var(--border)">
+        <button class="btn-sm btn-danger" onclick="deleteOffer('${o.id}')">حذف</button>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+// MODALS
+function openAddBarber(){document.getElementById('modal-barber').style.display='flex'}
+function openAddOffer(){document.getElementById('modal-offer').style.display='flex'}
+function closeModal(id){document.getElementById(id).style.display='none'}
+
+async function saveBarber(){
+  const name=document.getElementById('b-name').value.trim();
+  if(!name){toast('الاسم مطلوب',true);return}
+  const phone=document.getElementById('b-phone').value.trim();
+  const email=document.getElementById('b-email').value.trim();
+  const specs=document.getElementById('b-specs').value.split(',').map(s=>s.trim()).filter(Boolean);
+  const branch=state.branches[0]?.id||1;
+  try{
+    await sb.from('barbers').insert({name,phone:phone||null,email:email||null,branchid:branch,specializations:specs.length?specs:null,isactive:true});
+    closeModal('modal-barber');
+    ['b-name','b-phone','b-email','b-specs'].forEach(id=>document.getElementById(id).value='');
+    toast('تم إضافة الحلاق ✓');
+    await loadAll();
+  }catch(e){toast('خطأ: '+e.message,true)}
+}
+
+async function deleteBarber(id){
+  if(!confirm('هل تريد حذف هذا الحلاق؟'))return;
+  try{await sb.from('barbers').delete().eq('id',id);toast('تم الحذف ✓');await loadAll();}
+  catch(e){toast('خطأ في الحذف',true)}
+}
+
+async function toggleBarber(id,active){
+  try{
+    console.log('toggleBarber: id='+id+' active='+active);
+    const {data,error}=await sb.from('barbers').update({isactive:active}).eq('id',id);
+    console.log('toggleBarber response:',data,error);
+    if(error){
+      console.error('Supabase error:',error.message,error.details);
+      toast('خطأ في التحديث: '+error.message,true);
+      await loadAll();
+      return;
+    }
+    toast(active?'تم تفعيل الحلاق ✓':'تم تعطيل الحلاق ✓');
+    await loadAll();
+  }catch(e){
+    console.error('toggleBarber exception:',e);
+    toast('خطأ في التحديث: '+e.message,true);
+    await loadAll();
+  }
+}
+
+function previewImage(input){
+  const file=input.files[0];
+  if(!file)return;
+  const reader=new FileReader();
+  reader.onload=e=>{
+    const box=document.getElementById('img-preview');
+    box.innerHTML=`<img src="${e.target.result}" style="width:100%;height:100%;object-fit:cover;border-radius:10px">
+      <div style="position:absolute;top:8px;left:8px;background:rgba(0,0,0,.5);color:white;border-radius:6px;padding:3px 8px;font-size:11px;cursor:pointer" onclick="clearImage(event)">✕ حذف</div>`;
+    box.style.border='2px solid var(--green)';
+  };
+  reader.readAsDataURL(file);
+}
+
+function clearImage(e){
+  e.stopPropagation();
+  document.getElementById('o-img').value='';
+  const box=document.getElementById('img-preview');
+  box.innerHTML=`<svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="var(--text3)" stroke-width="1.5"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="M21 15l-5-5L5 21"/></svg>
+    <span style="font-size:13px;color:var(--text3);margin-top:8px">اضغط لرفع صورة</span>
+    <span style="font-size:11px;color:var(--text3);margin-top:4px">PNG, JPG, WEBP</span>`;
+  box.style.border='2px dashed var(--border)';
+}
+
+async function saveOffer(){
+  const title=document.getElementById('o-title').value.trim();
+  const value=document.getElementById('o-value').value;
+  if(!title||!value){toast('العنوان والقيمة مطلوبان',true);return}
+  const btn=document.getElementById('save-offer-btn');
+  btn.disabled=true;btn.textContent='جاري الحفظ...';
+  const imgFile=document.getElementById('o-img').files[0];
+  if(!imgFile){
+    toast('الصورة مطلوبة — اختر صورة للعرض',true);
+    btn.disabled=false;btn.textContent='حفظ العرض';
+    return;
+  }
+  let imageUrl=null;
+  try{
+    const ext=imgFile.name.split('.').pop().toLowerCase();
+    const path=`offers/${Date.now()}_${Math.random().toString(36).slice(2)}.${ext}`;
+    const {data:upData,error:upError}=await sb.storage.from('image').upload(path,imgFile,{upsert:true,contentType:imgFile.type});
+    if(upError){
+      toast('خطأ في رفع الصورة: '+upError.message,true);
+      btn.disabled=false;btn.textContent='حفظ العرض';
+      return;
+    }
+    const {data:pub}=sb.storage.from('image').getPublicUrl(path);
+    imageUrl=pub.publicUrl;
+    console.log('Image uploaded successfully:', imageUrl);
+  }catch(err){
+    toast('خطأ في رفع الصورة: '+err.message,true);
+    btn.disabled=false;btn.textContent='حفظ العرض';
+    return;
+  }
+  const data={
+    title,description:document.getElementById('o-desc').value||null,
+    value,value_type:'fixed',
+    targetaudience:document.getElementById('o-audience').value,
+    image_url:imageUrl,
+    is_active:true,status:'active',
+    created_at:new Date().toISOString(),updated_at:new Date().toISOString(),
+  };
+  try{
+    await sb.from('offers').insert(data);
+    closeModal('modal-offer');
+    document.getElementById('o-title').value='';
+    document.getElementById('o-desc').value='';
+    document.getElementById('o-value').value='';
+    document.getElementById('o-img').value='';
+    clearImage({stopPropagation:()=>{}});
+    toast('تم إضافة العرض ✓');
+    await loadAll();
+  }catch(e){toast('خطأ: '+e.message,true)}
+  finally{btn.disabled=false;btn.textContent='حفظ العرض'}
+}
+
+async function deleteOffer(id){
+  if(!confirm('هل تريد حذف هذا العرض؟'))return;
+  try{await sb.from('offers').delete().eq('id',id);toast('تم الحذف ✓');await loadAll();}
+  catch(e){toast('خطأ في الحذف',true)}
+}
+
+// SERVICES
+function openAddService(){document.getElementById('modal-service').style.display='flex'}
+
+function renderServices(){
+  const el=document.getElementById('services-grid');
+  document.getElementById('services-count').textContent=`${state.services.length} خدمة`;
+  if(!state.services.length){el.innerHTML=`<div class="empty"><p>لا توجد خدمات</p></div>`;return}
+  el.innerHTML=state.services.map(s=>`
+    <div class="card" style="border-radius:var(--r2);border:1.5px solid var(--border);padding:20px;position:relative;overflow:hidden;transition:all .2s" onmouseover="this.style.borderColor='var(--green)'" onmouseout="this.style.borderColor='var(--border)'">
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:12px">
+        <div style="width:44px;height:44px;background:var(--green-xlight);border-radius:12px;display:flex;align-items:center;justify-content:center">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="var(--green)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 2.5c0 1.5-1.5 5-1.5 5h-2S9.5 4 9.5 2.5a2.5 2.5 0 0 1 5 0zM12 7.5V22M8 22h8"/></svg>
+        </div>
+        <span class="status-badge ${s.isactive?'badge-confirmed':'badge-pending'}">${s.isactive?'فعال':'معطل'}</span>
+      </div>
+      <div style="font-size:16px;font-weight:800;margin-bottom:6px">${s.name}</div>
+      ${s.description?`<div style="font-size:12px;color:var(--text3);margin-bottom:12px;line-height:1.5">${s.description}</div>`:'<div style="margin-bottom:12px"></div>'}
+      <div style="display:flex;gap:10px;margin-bottom:16px">
+        <div style="flex:1;background:var(--bg);border-radius:10px;padding:10px;text-align:center">
+          <div style="font-size:18px;font-weight:900;color:var(--green)">$${parseFloat(s.priceusd).toFixed(2)}</div>
+          <div style="font-size:10px;color:var(--text3);margin-top:2px">السعر</div>
+        </div>
+        <div style="flex:1;background:var(--bg);border-radius:10px;padding:10px;text-align:center">
+          <div style="font-size:18px;font-weight:900;color:var(--blue)">${s.durationminutes}</div>
+          <div style="font-size:10px;color:var(--text3);margin-top:2px">دقيقة</div>
+        </div>
+      </div>
+      <div style="display:flex;justify-content:flex-end;padding-top:10px;border-top:1px solid var(--border)">
+        <button class="btn-sm btn-danger" onclick="deleteService(${s.id})">حذف</button>
+      </div>
+    </div>
+  `).join('');
+}
+
+async function saveService(){
+  const name=document.getElementById('sv-name').value.trim();
+  const duration=document.getElementById('sv-duration').value;
+  const price=document.getElementById('sv-price').value;
+  if(!name||!duration||!price){toast('الاسم والمدة والسعر مطلوبة',true);return}
+  const btn=document.getElementById('save-service-btn');
+  btn.disabled=true;btn.textContent='جاري الحفظ...';
+  const branchid=state.branches[0]?.id||1;
+  try{
+    const {error}=await sb.from('services').insert({
+      name,
+      description:document.getElementById('sv-desc').value||null,
+      durationminutes:parseInt(duration),
+      priceusd:parseFloat(price),
+      branchid,
+      isactive:true,
+    });
+    if(error){toast('خطأ: '+error.message,true);return}
+    closeModal('modal-service');
+    ['sv-name','sv-desc','sv-duration','sv-price'].forEach(id=>document.getElementById(id).value='');
+    toast('تم إضافة الخدمة ✓');
+    await loadAll();
+  }catch(e){toast('خطأ: '+e.message,true)}
+  finally{btn.disabled=false;btn.textContent='حفظ الخدمة'}
+}
+
+async function deleteService(id){
+  if(!confirm('هل تريد حذف هذه الخدمة؟'))return;
+  try{await sb.from('services').delete().eq('id',id);toast('تم الحذف ✓');await loadAll();}
+  catch(e){toast('خطأ في الحذف',true)}
+}
+
+// RESPONSIVE
+function checkWidth(){
+  const mb=document.getElementById('menu-btn');
+  const sb=document.getElementById('sidebar');
+  if(window.innerWidth<=900){mb.style.display='flex'}
+  else{mb.style.display='none';sb.classList.remove('open')}
+}
+window.addEventListener('resize',checkWidth);
+checkWidth();
+buildNav();
+</script>
+</body>
+</html>
